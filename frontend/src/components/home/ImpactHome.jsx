@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { getImpact } from '../../services/api'
 import { formatNumber, formatRupees } from '../../utils/format'
+import useLiveTick from '../../hooks/useLiveTick'
 
 /**
  * Home page for donors and admins: what the scheme does, an appeal to donate,
@@ -13,10 +14,11 @@ export default function ImpactHome({ showDonate = false }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const [impact, setImpact] = useState(null)
+  const tick = useLiveTick()
 
   useEffect(() => {
-    getImpact().then(setImpact).catch(() => setImpact(null))
-  }, [])
+    getImpact().then(setImpact).catch(() => {})
+  }, [tick])
 
   const rupees = (n) => (impact ? formatRupees(n, lang) : '—')
   const count = (n) => (impact ? formatNumber(n, lang) : '—')

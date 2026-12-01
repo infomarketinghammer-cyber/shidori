@@ -9,17 +9,19 @@ import VerificationBanner from '../../components/student/VerificationBanner'
 import { Alert } from '../../components/ui/FormField'
 import { getStudentDocument, getStudentProfile } from '../../services/api'
 import { apiErrorMessage } from '../../utils/apiError'
+import useLiveTick from '../../hooks/useLiveTick'
 
 export default function StudentDashboard() {
   const { t } = useTranslation()
   const [profile, setProfile] = useState(null)
   const [error, setError] = useState('')
+  const tick = useLiveTick()
 
   useEffect(() => {
     getStudentProfile()
       .then(setProfile)
       .catch((err) => setError(apiErrorMessage(err, t)))
-  }, [t])
+  }, [t, tick])
 
   return (
     <div className="space-y-8">

@@ -5,6 +5,7 @@ import { getAdminOverview } from '../../services/api'
 import { apiErrorMessage } from '../../utils/apiError'
 import { formatNumber, formatRupees } from '../../utils/format'
 import { Alert } from '../ui/FormField'
+import useLiveTick from '../../hooks/useLiveTick'
 
 const STATUS_ORDER = ['approved', 'review', 'action', 'incomplete', 'not_eligible']
 const STATUS_BAR = {
@@ -66,12 +67,13 @@ export default function AdminOverview() {
   const lang = i18n.language
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
+  const tick = useLiveTick()
 
   useEffect(() => {
     getAdminOverview()
-      .then(setData)
+      .then((d) => (setData(d), setError('')))
       .catch((err) => setError(apiErrorMessage(err, t)))
-  }, [t])
+  }, [t, tick])
 
   const count = (n) => (data ? formatNumber(n, lang) : '—')
   const total = data?.students ?? 0

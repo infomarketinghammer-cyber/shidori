@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import AdminTabs from '../../components/dashboard/AdminTabs'
@@ -8,6 +8,7 @@ import { apiErrorMessage } from '../../utils/apiError'
 import { formatDate, formatNumber, formatRupees, openBlobInNewTab } from '../../utils/format'
 import { DonorDetails } from './DonorDashboard'
 import { PaymentDetails } from './Donations'
+import useLiveTick from '../../hooks/useLiveTick'
 
 const PAGE_SIZE = 25
 
@@ -20,6 +21,7 @@ export default function DonorsList() {
   const [page, setPage] = useState(0)
   const [data, setData] = useState({ total: 0, items: [] })
   const [loading, setLoading] = useState(true)
+  const tick = useLiveTick()
   const [error, setError] = useState('')
   const [exporting, setExporting] = useState('')
   const [selected, setSelected] = useState(null)
@@ -34,17 +36,20 @@ export default function DonorsList() {
     return () => clearTimeout(id)
   }, [search])
 
+  const shownQuery = useRef(null)
   useEffect(() => {
     let active = true
-    setLoading(true)
+    const query = JSON.stringify([params, page])
+    const background = shownQuery.current === query // same view, just refreshing it
+    if (!background) setLoading(true)
     getAdminDonors({ ...params, skip: page * PAGE_SIZE, limit: PAGE_SIZE })
-      .then((d) => active && (setData(d), setError('')))
-      .catch((err) => active && setError(apiErrorMessage(err, t)))
+      .then((d) => active && (setData(d), setError(''), (shownQuery.current = query)))
+      .catch((err) => active && !background && setError(apiErrorMessage(err, t)))
       .finally(() => active && setLoading(false))
     return () => {
       active = false
     }
-  }, [params, page, t])
+  }, [params, page, t, tick])
 
   const onExport = async (format) => {
     setExporting(format)

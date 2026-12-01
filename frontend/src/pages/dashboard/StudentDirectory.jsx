@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import AdminTabs from '../../components/dashboard/AdminTabs'
@@ -9,6 +9,7 @@ import { Alert, inputClass } from '../../components/ui/FormField'
 import { exportStudentDirectory, getDocumentAsAdmin, getStudentAsAdmin, getStudentDirectory, getStudentFacets } from '../../services/api'
 import { apiErrorMessage } from '../../utils/apiError'
 import { formatNumber, formatRupees } from '../../utils/format'
+import useLiveTick from '../../hooks/useLiveTick'
 
 const PAGE_SIZE = 25
 const EMPTY_FILTERS = { search: '', taluka: '', district: '', complete: '', eligibility: '', status: '' }
@@ -24,6 +25,7 @@ export default function StudentDirectory() {
   const [data, setData] = useState({ total: 0, items: [] })
   const [facets, setFacets] = useState({ talukas: [], districts: [] })
   const [loading, setLoading] = useState(true)
+  const tick = useLiveTick()
   const [error, setError] = useState('')
   const [exporting, setExporting] = useState('')
   const [selected, setSelected] = useState(null)
@@ -45,17 +47,20 @@ export default function StudentDirectory() {
     return () => clearTimeout(id)
   }, [search])
 
+  const shownQuery = useRef(null)
   useEffect(() => {
     let active = true
-    setLoading(true)
+    const query = JSON.stringify([params, page, reloadKey])
+    const background = shownQuery.current === query // same view, just refreshing it
+    if (!background) setLoading(true)
     getStudentDirectory({ ...params, skip: page * PAGE_SIZE, limit: PAGE_SIZE })
-      .then((d) => active && (setData(d), setError('')))
-      .catch((err) => active && setError(apiErrorMessage(err, t)))
+      .then((d) => active && (setData(d), setError(''), (shownQuery.current = query)))
+      .catch((err) => active && !background && setError(apiErrorMessage(err, t)))
       .finally(() => active && setLoading(false))
     return () => {
       active = false
     }
-  }, [params, page, t, reloadKey])
+  }, [params, page, t, reloadKey, tick])
 
   const setFilter = (e) => {
     setFilters((f) => ({ ...f, [e.target.name]: e.target.value }))

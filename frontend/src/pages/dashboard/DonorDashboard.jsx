@@ -9,17 +9,19 @@ import { Alert } from '../../components/ui/FormField'
 import { getDonorDocument, getDonorProfile } from '../../services/api'
 import { apiErrorMessage } from '../../utils/apiError'
 import { openBlobInNewTab } from '../../utils/format'
+import useLiveTick from '../../hooks/useLiveTick'
 
 export default function DonorDashboard() {
   const { t } = useTranslation()
   const [profile, setProfile] = useState(null)
   const [error, setError] = useState('')
+  const tick = useLiveTick()
 
   useEffect(() => {
     getDonorProfile()
       .then(setProfile)
       .catch((err) => setError(apiErrorMessage(err, t)))
-  }, [t])
+  }, [t, tick])
 
   const viewDoc = (id) => openBlobInNewTab(() => getDonorDocument(id)).catch((err) => setError(apiErrorMessage(err, t)))
 

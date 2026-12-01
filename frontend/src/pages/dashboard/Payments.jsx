@@ -6,6 +6,7 @@ import FormField, { Alert, SuccessNote, inputClass } from '../../components/ui/F
 import { addFunds, downloadReceipt, getFunds, getPaymentsDue, getPaymentsMade, getPaymentsSummary, recordPayment } from '../../services/api'
 import { apiErrorMessage } from '../../utils/apiError'
 import { formatDate, formatNumber, formatRupees } from '../../utils/format'
+import useLiveTick from '../../hooks/useLiveTick'
 
 const thisMonth = () => new Date().toISOString().slice(0, 7)
 
@@ -28,6 +29,7 @@ export default function Payments() {
   const [notice, setNotice] = useState('')
   const [paying, setPaying] = useState(null) // student being paid
   const [addingFunds, setAddingFunds] = useState(false)
+  const tick = useLiveTick()
 
   const load = useCallback(() => {
     setError('')
@@ -41,7 +43,7 @@ export default function Payments() {
       .catch((err) => setError(apiErrorMessage(err, t)))
   }, [period, t])
 
-  useEffect(load, [load])
+  useEffect(load, [load, tick])
 
   const monthLocale = ['mr', 'hi'].includes(lang?.split('-')[0]) ? `${lang.split('-')[0]}-IN` : 'en-IN'
   const monthLabel = new Intl.DateTimeFormat(monthLocale, { month: 'long', year: 'numeric' }).format(

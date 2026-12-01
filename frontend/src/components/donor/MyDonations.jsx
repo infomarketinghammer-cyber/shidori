@@ -5,18 +5,20 @@ import { useTranslation } from 'react-i18next'
 import { downloadReceipt, getMyDonations } from '../../services/api'
 import { apiErrorMessage } from '../../utils/apiError'
 import { formatDate, formatRupees } from '../../utils/format'
+import useLiveTick from '../../hooks/useLiveTick'
 
 /** The donor's donation history with receipt downloads. */
 export default function MyDonations({ onError }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const [data, setData] = useState(null)
+  const tick = useLiveTick()
 
   useEffect(() => {
     getMyDonations()
       .then(setData)
       .catch((err) => onError?.(apiErrorMessage(err, t)))
-  }, [t, onError])
+  }, [t, onError, tick])
 
   const receipt = (id) => downloadReceipt(id).catch((err) => onError?.(apiErrorMessage(err, t)))
 

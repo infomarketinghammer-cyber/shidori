@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { getEligibilityCounts, getEligibilityRules } from '../../services/api'
 import { formatDate, formatNumber } from '../../utils/format'
+import useLiveTick from '../../hooks/useLiveTick'
 
 export const ELIGIBILITY_BADGE = {
   eligible: 'bg-accent-50 text-accent-700',
@@ -65,12 +66,16 @@ export function EligibilityOverview() {
   const { t, i18n } = useTranslation()
   const [rules, setRules] = useState(null)
   const [counts, setCounts] = useState(null)
+  const tick = useLiveTick()
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
     getEligibilityRules().then(setRules).catch(() => {})
-    getEligibilityCounts().then(setCounts).catch(() => {})
   }, [])
+
+  useEffect(() => {
+    getEligibilityCounts().then(setCounts).catch(() => {})
+  }, [tick])
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white">

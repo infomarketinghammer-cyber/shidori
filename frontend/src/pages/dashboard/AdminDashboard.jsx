@@ -11,6 +11,7 @@ import { ROLES } from '../../context/AuthContext'
 import { createUserAsAdmin, getAdminUsers } from '../../services/api'
 import { apiErrorMessage } from '../../utils/apiError'
 import { normalizeMobile } from '../../utils/validators'
+import useLiveTick from '../../hooks/useLiveTick'
 
 const EMPTY_FORM = { name: '', phone: '', email: '', password: '', role: 'admin' }
 
@@ -24,6 +25,7 @@ export default function AdminDashboard() {
   const [formError, setFormError] = useState('')
   const [formSuccess, setFormSuccess] = useState('')
   const [saving, setSaving] = useState(false)
+  const tick = useLiveTick()
 
   const load = useCallback(() => {
     setError('')
@@ -32,7 +34,7 @@ export default function AdminDashboard() {
       .catch((err) => setError(apiErrorMessage(err, t)))
   }, [roleFilter, t])
 
-  useEffect(load, [load])
+  useEffect(load, [load, tick])
 
   const onChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }))
 
