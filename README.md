@@ -109,6 +109,13 @@ npm run dev
 For hot reload, leave the backend running on port 5001 and open
 http://localhost:5173. Vite proxies `/api` requests to the backend.
 
+## Deploying to Vercel
+
+[vercel.json](vercel.json) deploys the frontend and backend as one project on one domain: `/api/*` goes to FastAPI, everything else to the website.
+- Set the project's **Root Directory** to the repo root (leave it empty).
+- Add the values from `.env` under Settings → Environment Variables; `.env` itself is not in git.
+- Vercel has no permanent disk, so document uploads (`UPLOAD_DIR`) need cloud storage before they work there.
+
 ## Demo accounts
 
 Create ready-to-use demo logins (safe to re-run):
