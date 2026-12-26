@@ -52,5 +52,11 @@ async def create_indexes(db: AsyncDatabase) -> None:
     await otp.create_index([("phone", 1), ("created_at", -1)])
     await otp.create_index("created_at", name="otp_expiry", expireAfterSeconds=60 * 60)
 
+    # Reset links are valid for an hour, which is also the window of the send limit
+    resets = db[Collections.PASSWORD_RESETS]
+    await resets.create_index("token_hash", unique=True)
+    await resets.create_index([("user_id", 1), ("created_at", -1)])
+    await resets.create_index("created_at", name="reset_expiry", expireAfterSeconds=60 * 60)
+
     # Placeholder examples — uncomment / adjust once the schemas are final.
     # await db[Collections.APPLICATIONS].create_index([("student_id", 1), ("scheme_id", 1)], unique=True)

@@ -11,6 +11,8 @@ import Contact from './pages/Contact'
 import NotFound from './pages/NotFound'
 import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
+import ForgotPassword from './pages/auth/ForgotPassword'
+import ResetPassword from './pages/auth/ResetPassword'
 import StudentDashboard from './pages/dashboard/StudentDashboard'
 import StudentOnboarding from './pages/student/StudentOnboarding'
 import DonorsList from './pages/dashboard/DonorsList'
@@ -32,10 +34,14 @@ export default function App() {
 
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
+          <Route path="forgot-password" element={<ForgotPassword />} />
           {/* Old per-role links (/login/student, /register/student, …) */}
           <Route path="login/*" element={<Navigate to="/login" replace />} />
           <Route path="register/*" element={<Navigate to="/register" replace />} />
         </Route>
+
+        {/* Emailed links must work even if someone is logged in on this device */}
+        <Route path="reset-password" element={<ResetPassword />} />
 
         <Route element={<ProtectedRoute roles={['student']} />}>
           <Route path="student/onboarding" element={<StudentOnboarding />} />

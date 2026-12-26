@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
-import FormField, { Alert } from '../../components/ui/FormField'
+import FormField, { Alert, SuccessNote } from '../../components/ui/FormField'
 import { useAuth } from '../../context/AuthContext'
 import { apiErrorMessage } from '../../utils/apiError'
 
-/** One login for everyone: students (mobile number) and the admin (email). */
+/** One login for everyone: students (mobile number) and admins (mobile number or email). */
 export default function Login() {
   const { t } = useTranslation()
   const { user, login } = useAuth()
@@ -43,6 +43,7 @@ export default function Login() {
         <p className="mt-1 text-sm text-slate-600">{t('auth.loginSubtitleShared')}</p>
 
         <form onSubmit={onSubmit} className="mt-6 space-y-4">
+          <SuccessNote>{location.state?.passwordReset && !error && t('auth.reset.done')}</SuccessNote>
           <Alert>{error}</Alert>
           <FormField
             label={t('auth.identifier')}
@@ -62,6 +63,11 @@ export default function Login() {
             value={form.password}
             onChange={onChange}
           />
+          <p className="text-right text-sm">
+            <Link to="/forgot-password" className="font-medium text-brand-600 hover:underline">
+              {t('auth.reset.forgotLink')}
+            </Link>
+          </p>
           <button
             type="submit"
             disabled={submitting}

@@ -8,14 +8,14 @@ Multilingual student schemes platform with Marathi as the default language and E
 
 ```
 Vidyarthi yojna/
+├── .env.example               # Settings for backend + frontend; copy to .env
 ├── docker-compose.yml          # Local MongoDB (optional if Mongo is installed)
 ├── backend/
 │   ├── requirements.txt
-│   ├── .env.example
 │   └── app/
 │       ├── main.py             # FastAPI app, CORS, lifespan, error handlers
 │       ├── core/
-│       │   ├── config.py       # Settings from .env
+│       │   ├── config.py       # Settings from the root .env
 │       │   ├── errors.py       # AppError + error codes (English messages)
 │       │   ├── crypto.py       # Fernet encryption + keyed hashes for sensitive data
 │       │   ├── validators.py   # mobile, Aadhaar (Verhoeff), IFSC, account no., age
@@ -74,20 +74,26 @@ Use an existing local MongoDB on `localhost:27017`, or start one with Docker:
 docker compose up -d
 ```
 
-### 2. Build the frontend
+### 2. Create the env file
+The backend and frontend share one `.env` in the project root:
+```bash
+copy .env.example .env          # cp on macOS/Linux
+```
+Only variables starting with `VITE_` reach the frontend. They are public, so never put secrets in them.
+
+### 3. Build the frontend
 ```bash
 cd frontend
 npm install
 npm run build
 ```
 
-### 3. Start the combined app (Python 3.10+ required)
+### 4. Start the combined app (Python 3.10+ required)
 ```bash
 cd backend
 py -3.11 -m venv .venv          # Windows; use python3.11 on macOS/Linux
 .venv\Scripts\activate          # Windows  (source .venv/bin/activate on macOS/Linux)
 pip install -r requirements.txt
-copy .env.example .env          # cp on macOS/Linux
 uvicorn app.main:app --reload --host 0.0.0.0 --port 5001
 ```
 Open the website at http://localhost:5001. The backend API is available under
@@ -131,7 +137,9 @@ All demo documents (Aadhaar, PAN, bank statement) are dummy images clearly marke
 - Auth uses JWT bearer tokens (`POST /api/v1/auth/login`, `/auth/register`, `GET /auth/me`).
 - Passwords are hashed with bcrypt. Emails are stored lower-case and are unique across all roles.
 - Each user can only log in through their own role's portal.
-- **First admin:** set `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `backend/.env`. The account is created on startup if no admin exists yet. More admins can be added from the admin dashboard (`POST /api/v1/admin/users`).
+- **First admin:** set `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env`. The account is created on startup if no admin exists yet. More admins can be added from the admin dashboard (`POST /api/v1/admin/users`).
+- **Forgot password** (students and admins): `/forgot-password` emails a link to `/reset-password`. The link works once, for 60 minutes, and using it logs the account out everywhere. The account needs an email address; the form gives the same answer whether or not the account exists. API: `POST /auth/password/forgot`, `POST /auth/password/reset`.
+- **Email** is sent with Resend: set `RESEND_API_KEY`, `RESEND_FROM` (an address on a domain verified in Resend) and `FRONTEND_URL` (the public website address, used in the link) in `.env`. SMTP works as an alternative. Donation receipts use the same settings.
 - Protect a backend route with `Depends(require_roles(Role.ADMIN))` from `app/api/deps.py`. On the frontend, wrap routes in `<ProtectedRoute roles={[...]} />`.
 
 ### Student sign-up (3 sections)

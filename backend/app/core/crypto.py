@@ -16,7 +16,7 @@ from app.core.config import settings
 @lru_cache
 def _fernet() -> Fernet:
     if not settings.DATA_ENCRYPTION_KEY:
-        raise RuntimeError("DATA_ENCRYPTION_KEY is not set. Generate one and add it to backend/.env")
+        raise RuntimeError("DATA_ENCRYPTION_KEY is not set. Generate one and add it to .env in the project root")
     return Fernet(settings.DATA_ENCRYPTION_KEY.encode())
 
 

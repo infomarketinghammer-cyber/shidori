@@ -49,6 +49,8 @@ export const loginRequest = (payload) => api.post('/auth/login', payload).then((
 export const registerRequest = (payload) => api.post('/auth/register', payload).then((res) => res.data)
 export const sendOtp = (phone) => api.post('/auth/otp/send', { phone })
 export const verifyOtp = (phone, code) => api.post('/auth/otp/verify', { phone, code }).then((res) => res.data)
+export const forgotPassword = (identifier) => api.post('/auth/password/forgot', { identifier })
+export const resetPassword = (token, password) => api.post('/auth/password/reset', { token, password })
 // Online donations (Razorpay) — open to donors without an account
 export const createDonationOrder = (payload) => api.post('/donations/online/order', payload).then((res) => res.data)
 export const verifyDonationPayment = (payload) => api.post('/donations/online/verify', payload).then((res) => res.data)

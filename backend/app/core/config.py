@@ -1,11 +1,15 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import List
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# One .env at the project root is shared with the frontend
+ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_file=ENV_FILE, env_file_encoding="utf-8", extra="ignore")
 
     APP_NAME: str = "Shidori"
     ENVIRONMENT: str = "development"
@@ -63,7 +67,16 @@ class Settings(BaseSettings):
     RAZORPAY_KEY_SECRET: str = ""
     RAZORPAY_WEBHOOK_SECRET: str = ""
 
-    # Outgoing email (donation receipts). Port 587 uses STARTTLS, 465 uses SSL.
+    # Public address of the website, used for links in emails
+    FRONTEND_URL: str = "http://localhost:5173"
+
+    # Outgoing email (password reset links, donation receipts). With RESEND_API_KEY set,
+    # everything goes through Resend; otherwise through the SMTP server below.
+    # RESEND_FROM must use a domain verified in Resend.
+    RESEND_API_KEY: str = ""
+    RESEND_FROM: str = ""  # e.g. "Shidori <noreply@example.org>"
+
+    # SMTP. Port 587 uses STARTTLS, 465 uses SSL.
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587
     SMTP_USERNAME: str = ""

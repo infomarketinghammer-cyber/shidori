@@ -1,6 +1,6 @@
 from typing import Any, Dict
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, BackgroundTasks, Depends, status
 from pymongo.errors import DuplicateKeyError
 
 from app.api.deps import get_current_user
@@ -11,16 +11,19 @@ from app.models.user import Role
 from app.repositories.students import StudentRepository
 from app.repositories.users import UserRepository, duplicate_key_code
 from app.schemas.auth import (
+    ForgotPasswordRequest,
     LoginRequest,
     OtpSendRequest,
     OtpVerifyRequest,
     OtpVerifyResponse,
     RegisterRequest,
+    ResetPasswordRequest,
     TokenResponse,
     UserPublic,
 )
-from app.services import notifications
+from app.services import email, notifications
 from app.services.otp import OtpService
+from app.services.password_reset import PasswordResetService
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -91,6 +94,20 @@ async def login(body: LoginRequest):
     if user["role"] == Role.DONOR.value:
         raise AppError("auth.login_closed")
     return _token_response(user)
+
+
+@router.post("/password/forgot", status_code=status.HTTP_204_NO_CONTENT)
+async def forgot_password(body: ForgotPasswordRequest, background: BackgroundTasks):
+    """Emails a reset link. The answer is the same whether or not the account exists."""
+    if not email.is_configured():
+        raise AppError("auth.reset_unavailable")
+    background.add_task(PasswordResetService(get_database()).send_link, body.identifier)
+
+
+@router.post("/password/reset", status_code=status.HTTP_204_NO_CONTENT)
+async def reset_password(body: ResetPasswordRequest):
+    """Sets a new password with the token from the emailed link."""
+    await PasswordResetService(get_database()).reset(body.token, body.password)
 
 
 @router.get("/me", response_model=UserPublic)

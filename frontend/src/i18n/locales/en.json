@@ -170,7 +170,24 @@
     "invalidPhone": "Enter a valid 10-digit mobile number",
     "emailRequired": "Email is required",
     "loginHeading": "Log in",
-    "loginSubtitleShared": "Students log in with their mobile number; the administrator with their email.",
+    "phoneOrEmailRequired": "Enter a mobile number or an email",
+    "loginSubtitleShared": "Students log in with their mobile number; administrators with their mobile number or email.",
+    "reset": {
+      "forgotLink": "Forgot password?",
+      "forgotHeading": "Forgot your password?",
+      "forgotSubtitle": "Enter the mobile number or email you log in with. We will email you a link to choose a new password.",
+      "send": "Send reset link",
+      "sending": "Sending…",
+      "sent": "If this account has an email address, a reset link is on its way. It is valid for 60 minutes. Please check your spam folder too.",
+      "noEmail": "No email on your account? Please contact the administrator.",
+      "backToLogin": "Back to login",
+      "heading": "Choose a new password",
+      "newPassword": "New password",
+      "save": "Save new password",
+      "saving": "Saving…",
+      "done": "Your password has been changed. Please log in with the new password.",
+      "askAgain": "Ask for a new link"
+    },
     "otp": {
       "send": "Send OTP",
       "resend": "Resend OTP",
@@ -370,6 +387,8 @@
       "invalid_token": "Your session has expired. Please log in again.",
       "forbidden": "You do not have permission to access this",
       "phone_exists": "An account with this mobile number already exists",
+      "reset_invalid": "This reset link has expired or was already used. Please ask for a new one.",
+      "reset_unavailable": "Password reset by email is not available right now. Please contact the administrator.",
       "login_closed": "Login is not available for this account. Please contact the administrator."
     },
     "student": {
@@ -418,7 +437,7 @@
       "online_unavailable": "Online payment is not available right now. Please use a bank transfer instead.",
       "payment_failed": "We could not confirm this payment. If money was deducted, please contact us with the payment ID.",
       "no_email": "This donation has no email address",
-      "email_unavailable": "Email is not set up yet. Add the SMTP settings in the server configuration.",
+      "email_unavailable": "Email is not set up yet. Add the email settings in the server configuration.",
       "email_failed": "The receipt email could not be sent. Please try again later."
     },
     "otp": {

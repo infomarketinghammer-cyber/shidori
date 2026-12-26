@@ -1,3 +1,4 @@
+from datetime import datetime
 from enum import Enum
 from typing import Optional
 
@@ -13,7 +14,7 @@ class Role(str, Enum):
 class User(MongoBaseModel):
     """Document shape of the `users` collection (all three roles share it).
 
-    Students sign up with a mobile number (email optional); donors and admins with an email.
+    Students sign up with a mobile number (email optional), donors with an email, admins with either.
     Both fields are unique when present.
     """
 
@@ -24,4 +25,5 @@ class User(MongoBaseModel):
     role: Role
     preferred_language: str = "mr"  # "mr" | "en" | "hi"
     is_active: bool = True
+    password_changed_at: Optional[datetime] = None  # older login tokens stop working
     onboarding_complete: bool = False  # students: Aadhaar + bank details submitted

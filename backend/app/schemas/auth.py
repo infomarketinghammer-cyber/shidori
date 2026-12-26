@@ -9,11 +9,13 @@ from app.schemas.student import StudentPersonalDetails
 
 
 def _check_contact(role: str, phone: Optional[str], email: Optional[str]) -> None:
-    """Students identify by mobile number; donors and admins by email."""
+    """Students identify by mobile number, donors by email, admins by either."""
     if role == Role.STUDENT.value and not phone:
         raise ValueError("Mobile number is required for students")
-    if role != Role.STUDENT.value and not email:
-        raise ValueError("Email is required for donors and admins")
+    if role == Role.DONOR.value and not email:
+        raise ValueError("Email is required for donors")
+    if role == Role.ADMIN.value and not (phone or email):
+        raise ValueError("Mobile number or email is required for admins")
 
 
 class RegisterRequest(BaseModel):
@@ -77,6 +79,15 @@ class OtpVerifyResponse(BaseModel):
 class LoginRequest(BaseModel):
     identifier: str = Field(min_length=1, max_length=254, description="Mobile number or email")
     password: str = Field(min_length=1, max_length=64)
+
+
+class ForgotPasswordRequest(BaseModel):
+    identifier: str = Field(min_length=1, max_length=254, description="Mobile number or email")
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=200)
+    password: Password
 
 
 class UserPublic(BaseModel):

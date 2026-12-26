@@ -16,6 +16,7 @@ from app.db.indexes import create_indexes
 from app.db.mongodb import close_mongo_connection, connect_to_mongo, get_database
 from app.repositories.students import refresh_eligibility
 from app.repositories.users import seed_admin
+from app.services import email
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -38,8 +39,8 @@ async def lifespan(app: FastAPI):
         logger.warning("JWT_SECRET is using the default value. Set a strong secret in .env!")
     if not (settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET):
         logger.warning("RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET are not set: online donations are switched off.")
-    if not (settings.SMTP_HOST and settings.SMTP_FROM):
-        logger.warning("SMTP_HOST / SMTP_FROM are not set: donation receipts will not be emailed.")
+    if not email.is_configured():
+        logger.warning("RESEND_API_KEY / RESEND_FROM (or SMTP_*) are not set: password reset links and donation receipts will not be emailed.")
     if settings.OTP_PROVIDER == "twilio":
         if not (settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN and settings.TWILIO_VERIFY_SERVICE_SID):
             logger.error("OTP_PROVIDER=twilio but the TWILIO_* settings are missing. OTP SMS will fail.")

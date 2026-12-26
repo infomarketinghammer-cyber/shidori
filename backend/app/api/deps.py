@@ -31,6 +31,9 @@ async def get_current_user(
     user = await UserRepository(get_database()).get(payload["sub"])
     if user is None:
         raise AppError("auth.invalid_token")
+    changed_at = user.get("password_changed_at")
+    if changed_at and payload.get("iat", 0) < changed_at.timestamp():
+        raise AppError("auth.invalid_token")
     if not user.get("is_active", True):
         raise AppError("auth.inactive")
     return user

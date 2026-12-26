@@ -44,7 +44,8 @@ export default function AdminDashboard() {
     setFormSuccess('')
     const phone = form.phone.trim() ? normalizeMobile(form.phone) : null
     if ((form.role === 'student' || form.phone.trim()) && !phone) return setFormError(t('auth.invalidPhone'))
-    if (form.role !== 'student' && !form.email.trim()) return setFormError(t('auth.emailRequired'))
+    if (form.role === 'donor' && !form.email.trim()) return setFormError(t('auth.emailRequired'))
+    if (form.role === 'admin' && !phone && !form.email.trim()) return setFormError(t('auth.phoneOrEmailRequired'))
 
     setSaving(true)
     try {
@@ -139,10 +140,10 @@ export default function AdminDashboard() {
             onChange={onChange}
           />
           <FormField
-            label={form.role === 'student' ? t('auth.emailOptional') : t('auth.email')}
+            label={form.role === 'donor' ? t('auth.email') : t('auth.emailOptional')}
             type="email"
             name="email"
-            required={form.role !== 'student'}
+            required={form.role === 'donor'}
             value={form.email}
             onChange={onChange}
           />

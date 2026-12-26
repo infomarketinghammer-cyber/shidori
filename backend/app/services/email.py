@@ -1,14 +1,18 @@
-"""Outgoing email over SMTP (works with Gmail / Google Workspace, Zoho, Outlook, Brevo…).
+"""Outgoing email: password reset links and donation receipts.
 
-Used to email donation receipts. Sending never blocks or fails a payment: it runs
-in the background and the outcome is stored on the donation.
+Sent through Resend when RESEND_API_KEY is set, otherwise over SMTP (Gmail / Google
+Workspace, Zoho, Outlook, Brevo…). Sending a receipt never blocks or fails a payment:
+it runs in the background and the outcome is stored on the donation.
 """
 import asyncio
+import base64
 import logging
 import smtplib
 import ssl
 from email.message import EmailMessage
 from typing import Any, Dict, List, Optional, Set
+
+import httpx
 
 from app.core.config import settings
 from app.db.collections import Collections
@@ -22,11 +26,51 @@ logger = logging.getLogger(__name__)
 _pending: Set["asyncio.Task[None]"] = set()
 
 
+RESEND_URL = "https://api.resend.com/emails"
+
+
+def _uses_resend() -> bool:
+    return bool(settings.RESEND_API_KEY and settings.RESEND_FROM)
+
+
 def is_configured() -> bool:
-    return bool(settings.SMTP_HOST and settings.SMTP_FROM)
+    return _uses_resend() or bool(settings.SMTP_HOST and settings.SMTP_FROM)
+
+
+def _from_address() -> str:
+    return settings.RESEND_FROM if _uses_resend() else settings.SMTP_FROM
 
 
 def _send(message: EmailMessage) -> None:
+    if _uses_resend():
+        _send_resend(message)
+    else:
+        _send_smtp(message)
+
+
+def _send_resend(message: EmailMessage) -> None:
+    payload: Dict[str, Any] = {
+        "from": message["From"],
+        "to": [message["To"]],
+        "subject": message["Subject"],
+        "text": message.get_body(("plain",)).get_content(),
+        "html": message.get_body(("html",)).get_content(),
+    }
+    if message["Bcc"]:
+        payload["bcc"] = [e.strip() for e in message["Bcc"].split(",")]
+    if message["Reply-To"]:
+        payload["reply_to"] = message["Reply-To"]
+    attachments = [
+        {"filename": part.get_filename(), "content": base64.b64encode(part.get_content()).decode()} for part in message.iter_attachments()
+    ]
+    if attachments:
+        payload["attachments"] = attachments
+    res = httpx.post(RESEND_URL, json=payload, headers={"Authorization": f"Bearer {settings.RESEND_API_KEY}"}, timeout=30)
+    if res.status_code >= 400:
+        raise RuntimeError(f"Resend returned {res.status_code}: {res.text[:200]}")
+
+
+def _send_smtp(message: EmailMessage) -> None:
     context = ssl.create_default_context()
     if settings.SMTP_PORT == 465:
         server: smtplib.SMTP = smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, context=context, timeout=30)
@@ -45,7 +89,7 @@ def _receipt_message(donation: Dict[str, Any]) -> EmailMessage:
 
     message = EmailMessage()
     message["Subject"] = f"Your donation receipt {receipt_no} - {settings.APP_NAME}"
-    message["From"] = settings.SMTP_FROM
+    message["From"] = _from_address()
     message["To"] = donation["email"]
     copies: List[str] = [e.strip() for e in settings.DONATION_RECEIPT_BCC.split(",") if e.strip()]
     if copies:
@@ -90,12 +134,63 @@ def _html(text: str) -> str:
     return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+_PASSWORD_RESET = {
+    "en": {
+        "subject": "Reset your {app} password",
+        "hello": "Dear {name},",
+        "body": "We received a request to reset the password of your {app} account. Use this link to choose a new password:",
+        "button": "Reset password",
+        "note": "The link works once and is valid for {minutes} minutes. If you did not ask for this, ignore this email and your password will stay the same.",
+    },
+    "hi": {
+        "subject": "अपना {app} पासवर्ड रीसेट करें",
+        "hello": "प्रिय {name},",
+        "body": "हमें आपके {app} खाते का पासवर्ड रीसेट करने का अनुरोध मिला है। नया पासवर्ड चुनने के लिए इस लिंक का उपयोग करें:",
+        "button": "पासवर्ड रीसेट करें",
+        "note": "यह लिंक केवल एक बार काम करता है और {minutes} मिनट तक मान्य है। यदि आपने यह अनुरोध नहीं किया है, तो इस ईमेल को अनदेखा करें; आपका पासवर्ड वही रहेगा।",
+    },
+    "mr": {
+        "subject": "तुमचा {app} पासवर्ड रीसेट करा",
+        "hello": "प्रिय {name},",
+        "body": "तुमच्या {app} खात्याचा पासवर्ड रीसेट करण्याची विनंती आम्हाला मिळाली आहे. नवीन पासवर्ड निवडण्यासाठी ही लिंक वापरा:",
+        "button": "पासवर्ड रीसेट करा",
+        "note": "ही लिंक एकदाच वापरता येते आणि {minutes} मिनिटांसाठी वैध आहे. तुम्ही ही विनंती केली नसेल, तर या ईमेलकडे दुर्लक्ष करा; तुमचा पासवर्ड तोच राहील.",
+    },
+}
+
+
+async def send_password_reset(user: Dict[str, Any], link: str, minutes: int) -> None:
+    """Emails the reset link in the user's language. Raises if it cannot be sent."""
+    template = _PASSWORD_RESET.get(user.get("preferred_language") or "", _PASSWORD_RESET["en"])
+    text = {key: value.format(app=settings.APP_NAME, name=user["name"], minutes=minutes) for key, value in template.items()}
+
+    message = EmailMessage()
+    message["Subject"] = text["subject"]
+    message["From"] = _from_address()
+    message["To"] = user["email"]
+    if settings.SMTP_REPLY_TO:
+        message["Reply-To"] = settings.SMTP_REPLY_TO
+    message.set_content(f"{text['hello']}\n\n{text['body']}\n\n{link}\n\n{text['note']}\n\n{settings.APP_NAME}\n")
+    message.add_alternative(
+        f"""<div style="font-family:Arial,sans-serif;color:#1e293b;max-width:560px">
+  <p>{_html(text['hello'])}</p>
+  <p>{_html(text['body'])}</p>
+  <p style="margin:24px 0"><a href="{link}" style="background:#a3074a;color:#ffffff;padding:12px 24px;border-radius:8px;text-decoration:none">{text['button']}</a></p>
+  <p style="color:#64748b;font-size:13px;word-break:break-all">{link}</p>
+  <p style="color:#64748b;font-size:13px">{_html(text['note'])}</p>
+  <p>{_html(settings.APP_NAME)}</p>
+</div>""",
+        subtype="html",
+    )
+    await asyncio.to_thread(_send, message)
+
+
 async def email_receipt(donation: Dict[str, Any]) -> Optional[str]:
     """Emails the receipt PDF to the donor and records the outcome. Returns an error, if any."""
     if not donation.get("email"):
         return "no email address"
     if not is_configured():
-        logger.warning("SMTP is not configured: receipt %s was not emailed.", donation["receipt_no"])
+        logger.warning("Email is not configured: receipt %s was not emailed.", donation["receipt_no"])
         outcome: Dict[str, Any] = {"receipt_email.status": "not_configured"}
         error: Optional[str] = "not configured"
     else:

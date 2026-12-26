@@ -17,4 +17,5 @@ class Collections:
     DONATIONS = "donations"        # donor donations (each has a receipt)
     COUNTERS = "counters"          # sequential receipt numbers
     DONATION_ORDERS = "donation_orders"  # Razorpay orders, before and after payment
+    PASSWORD_RESETS = "password_resets"  # emailed reset links (hashed)
     OTP_REQUESTS = "otp_requests"  # one-time codes sent to verify mobile numbers
